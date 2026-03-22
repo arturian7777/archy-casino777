@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Archy Casino - Local Sound</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            margin: 0;
+            background-color: #1a472a; 
+            background-image: radial-gradient(#2c7a44 1px, transparent 1px), radial-gradient(#2c7a44 1px, transparent 1px);
+            background-size: 40px 40px;
+            background-position: 0 0, 20px 20px;
+            color: white;
+            text-align: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .screen { position: fixed; width: 100%; height: 100%; top: 0; left: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 1000; transition: 0.5s; background: rgba(0,0,0,0.9); }
+        #welcome-screen { background: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), url('casino_bg.jpg') center/cover; }
+        #deposit-screen { display: none; background: radial-gradient(circle, #2a2a2a 0%, #111 100%); }
+        
+        #win-modal {
+            display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); justify-content: center; align-items: center;
+        }
+        .modal-content {
+            background: linear-gradient(#333, #111); padding: 40px; border-radius: 30px;
+            border: 3px solid #ffd700; box-shadow: 0 0 50px rgba(255,215,0,0.4);
+            max-width: 400px; width: 80%; animation: popIn 0.4s cubic-bezier(0.17, 0.89, 0.32, 1.49);
+        }
+        @keyframes popIn { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        
+        #modal-number { font-size: 5em; color: #ffd700; margin: 10px 0; font-weight: bold; text-shadow: 0 0 20px rgba(255,215,0,0.5); }
+        #modal-win-text { font-size: 1.8em; color: #4ade80; margin-bottom: 25px; }
+
+        h1 { font-size: clamp(2.5em, 8vw, 4em); color: #ffd700; text-shadow: 0 0 20px rgba(255,215,0,0.5); margin: 0 0 10px 0; }
+        
+        input { padding: 15px; font-size: 1.2em; border-radius: 10px; border: 2px solid #ffd700; background: #222; color: white; text-align: center; width: 260px; margin: 20px 0; outline: none; }
+        .btn-gold { padding: 15px 50px; font-size: 1.2em; background: linear-gradient(#ffe066, #ffd700); border: none; cursor: pointer; border-radius: 50px; font-weight: bold; color: #333; box-shadow: 0 4px 15px rgba(255,215,0,0.4); transition: 0.2s; }
+        
+        #casino-screen { display: none; padding: 10px; }
+        .stats-container { background: rgba(0,0,0,0.7); padding: 15px 25px; border-radius: 20px; display: inline-flex; gap: 30px; border: 2px solid #ffd700; margin: 10px 0; flex-wrap: wrap; justify-content: center; }
+        .stat-item { display: flex; flex-direction: column; align-items: center; }
+        .stat-label { font-size: 0.8em; color: #aaa; text-transform: uppercase; margin-bottom: 5px; }
+        .stat-value { font-size: 1.5em; font-weight: bold; }
+        #val-balance { color: #ffd700; }
+        #val-total-bet { color: #60a5fa; }
+        #val-win { color: #4ade80; }
+
+        #wheel-container { position: relative; width: 360px; height: 360px; margin: 20px auto; }
+        #wheel-svg { width: 100%; height: 100%; transition: transform 4s cubic-bezier(0.15, 0, 0.15, 1); filter: drop-shadow(0 0 10px rgba(0,0,0,0.5)); }
+        #pointer { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 18px solid transparent; border-right: 18px solid transparent; border-top: 35px solid #ff3333; z-index: 100; filter: drop-shadow(0 2px 5px rgba(0,0,0,0.5)); }
+        .wheel-border { position: absolute; top: -10px; left: -10px; width: 360px; height: 360px; border: 10px solid #ffd700; border-radius: 50%; pointer-events: none; }
+
+        .chip-container { display: flex; justify-content: center; gap: 10px; margin: 20px 0; }
+        .chip { width: 55px; height: 55px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; font-weight: bold; border: 3px dashed #fff; color: white; text-shadow: 1px 1px 2px #000; box-shadow: 0 4px 8px rgba(0,0,0,0.3); }
+        .chip.active { border: 5px solid #ffd700; transform: scale(1.1); box-shadow: 0 0 15px #ffd700; }
+        
+        .bet-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 480px; margin: 0 auto; }
+        .bet-box { background: rgba(30,30,30,0.9); padding: 12px; border-radius: 12px; cursor: pointer; border: 2px solid #444; }
+        .bet-box.active-bet { border-color: #ffd700; background: rgba(60,60,60,0.9); }
+        .bet-box-label { font-size: 0.9em; color: #ccc; }
+        .bet-box span { display: block; color: #ffd700; font-weight: bold; font-size: 1.3em; margin-top: 5px; }
+        
+        #spin-btn { margin-top: 25px; padding: 15px 70px; font-size: 1.6em; background: linear-gradient(#ff6b6b, #ef4444); color: white; border: none; border-radius: 50px; cursor: pointer; font-weight: bold; box-shadow: 0 5px 0 #991b1b; }
+        #spin-btn:disabled { background: #555; box-shadow: none; opacity: 0.6; }
+        #msg { margin-top: 20px; font-size: 1.3em; color: #ffd700; min-height: 1.6em; }
+    </style>
+</head>
+<body>
+
+<audio id="sound-win" preload="auto">
+    <source src="audio/win.ogg" type="audio/ogg">
+</audio>
+<audio id="sound-lose" preload="auto">
+    <source src="audio/lose.ogg" type="audio/ogg">
+</audio>
+
+<div id="welcome-screen" class="screen">
+    <h1>Archy Casino</h1>
+    <p>Грай та програвай</p>
+    <button id="enter-btn" class="btn-gold">ПОЧАТИ ГРУ</button>
+</div>
+
+<div id="deposit-screen" class="screen">
+    <h1>Поповнити баланс</h1>
+    <p>Від 100 до 10 000 грн</p>
+    <input type="number" id="deposit-input" placeholder="Сума..." min="100" max="10000">
+    <button id="confirm-deposit" class="btn-gold">ПОПОВНИТИ</button>
+    <div id="deposit-msg" style="margin-top: 15px; color: #ff6b6b; font-weight: bold;"></div>
+</div>
+
+<div id="win-modal">
+    <div class="modal-content">
+        <div style="font-size: 1.2em; color: #aaa;">ВИПАЛО ЧИСЛО:</div>
+        <div id="modal-number">5</div>
+        <div id="modal-win-text">Ви виграли: 0 грн</div>
+        <button id="close-modal" class="btn-gold" style="padding: 10px 40px;">ОК</button>
+    </div>
+</div>
+
+<div id="casino-screen">
+    <div class="stats-container">
+        <div class="stat-item"><div class="stat-label">Баланс</div><div class="stat-value" id="val-balance">0</div></div>
+        <div class="stat-item"><div class="stat-label">Ставка</div><div class="stat-value" id="val-total-bet">0</div></div>
+        <div class="stat-item"><div class="stat-label">Ост. Виграш</div><div class="stat-value" id="val-win">0</div></div>
+    </div>
+
+    <div id="wheel-container">
+        <div id="pointer"></div>
+        <div class="wheel-border"></div>
+        <svg id="wheel-svg" viewBox="0 0 100 100"></svg>
+    </div>
+
+    <div class="chip-container">
+        <div class="chip" style="background:#777;" data-val="5">5</div>
+        <div class="chip" style="background:#2563eb;" data-val="10">10</div>
+        <div class="chip" style="background:#16a34a;" data-val="20">20</div>
+        <div class="chip" style="background:#dc2626;" data-val="100">100</div>
+    </div>
+
+    <div class="bet-grid">
+        <div class="bet-box" data-num="1"><div class="bet-box-label">На 1</div><span id="bet-1">0</span></div>
+        <div class="bet-box" data-num="2"><div class="bet-box-label">На 2</div><span id="bet-2">0</span></div>
+        <div class="bet-box" data-num="5"><div class="bet-box-label">На 5</div><span id="bet-5">0</span></div>
+        <div class="bet-box" data-num="10"><div class="bet-box-label">На 10</div><span id="bet-10">0</span></div>
+        <div class="bet-box" data-num="20"><div class="bet-box-label">На 20</div><span id="bet-20">0</span></div>
+        <div class="bet-box" data-num="40"><div class="bet-box-label">На 40</div><span id="bet-40">0</span></div>
+    </div>
+
+    <button id="spin-btn">ВРАЩАТЬ!</button>
+    <div id="msg">Оберіть фішку та натисніть на число</div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
